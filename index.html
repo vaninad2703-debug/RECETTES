@@ -600,10 +600,8 @@
       document.getElementById('form-image').value = r.image || '';
       document.getElementById('form-ingredients').value = r.ingredients.map(i =>
         [i.qty, i.unit, i.name].filter(Boolean).join(' ')
-      ).join('
-');
-      document.getElementById('form-steps').value = r.steps.join('
-');
+      ).join('\n');
+      document.getElementById('form-steps').value = r.steps.join('\n');
     }
 
     function openImportModal(mode = 'link') {
@@ -689,10 +687,8 @@
           if (extracted.servings) document.getElementById('form-servings').value = extracted.servings;
           if (extracted.image) document.getElementById('form-image').value = extracted.image;
           if (extracted.category) document.getElementById('form-category').value = extracted.category;
-          document.getElementById('form-ingredients').value = extracted.ingredients.join('
-');
-          document.getElementById('form-steps').value = extracted.steps.join('
-');
+          document.getElementById('form-ingredients').value = extracted.ingredients.join('\n');
+          document.getElementById('form-steps').value = extracted.steps.join('\n');
 
           showStatus('url-status-msg', 'Recette extraite avec succès ! Vérifiez ci-dessous puis enregistrez.');
           setImportMode('manual');
@@ -776,9 +772,7 @@
 
     function parseJsonLdInstructions(inst) {
       if (!inst) return [];
-      if (typeof inst === 'string') return inst.split(/
-?
-/).map(s => decodeEntities(s.trim())).filter(Boolean);
+      if (typeof inst === 'string') return inst.split(/\r?\n/).map(s => decodeEntities(s.trim())).filter(Boolean);
       if (Array.isArray(inst)) {
         const res = [];
         inst.forEach(step => {
@@ -851,9 +845,7 @@
             lastY = y;
           }
           if (currentLine.trim()) pageLines.push(currentLine.trim());
-          fullText += pageLines.join('
-') + '
-';
+          fullText += pageLines.join('\n') + '\n';
         }
 
         const cleaned = fullText.trim();
@@ -879,9 +871,7 @@
     }
 
     function fillFormFromRawText(raw) {
-      const lines = raw.split(/
-?
-/).map(l => l.trim()).filter(Boolean);
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const title = (lines[0] || 'Nouvelle recette').replace(/^#+\s*/, '');
 
       const timeMatch = raw.match(/(\d+)\s*(?:min|minutes)/i);
@@ -912,10 +902,8 @@
       document.getElementById('form-title').value = title;
       if (timeMatch) document.getElementById('form-time').value = timeMatch[1];
       if (servMatch) document.getElementById('form-servings').value = servMatch[1];
-      document.getElementById('form-ingredients').value = ingLines.join('
-');
-      document.getElementById('form-steps').value = stepLines.join('
-');
+      document.getElementById('form-ingredients').value = ingLines.join('\n');
+      document.getElementById('form-steps').value = stepLines.join('\n');
     }
 
     function parseIngredientLine(line) {
@@ -943,14 +931,10 @@
       const image = document.getElementById('form-image').value.trim();
 
       const ingredients = document.getElementById('form-ingredients').value
-        .split(/
-?
-/).map(l => l.trim()).filter(Boolean).map(parseIngredientLine);
+        .split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(parseIngredientLine);
 
       const steps = document.getElementById('form-steps').value
-        .split(/
-?
-/).map(l => l.replace(/^\d+[.)]\s*/, '').trim()).filter(Boolean);
+        .split(/\r?\n/).map(l => l.replace(/^\d+[.)]\s*/, '').trim()).filter(Boolean);
 
       const recipeObj = {
         id,
