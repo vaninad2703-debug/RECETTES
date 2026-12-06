@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Mes Recettes" />
+  <meta name="theme-color" content="#FAF7F2" />
+  <title>Mes Recettes</title>
+
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23C85A32'/%3E%3Cpath d='M55 118h70v14a8 8 0 0 1-8 8H63a8 8 0 0 1-8-8v-14zm-10-22c0-13 10-24 23-25 4-13 16-22 30-22 14 0 26 9 30 22 13 1 23 12 23 25 0 11-7 20-17 23H62c-10-3-17-12-17-23z' fill='%23FAF7F2'/%3E%3C/svg%3E" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FAF7F2',
+            sand: '#F2ECE1',
+            terracotta: '#C85A32',
+            terracottaDark: '#A84623',
+            sage: '#4F6F52',
+            ink: '#1F1D1A',
+            muted: '#6E685F'
+          },
+          fontFamily: {
+            serif: ['Fraunces', 'Georgia', 'serif'],
+            sans: ['Plus Jakarta Sans', '-apple-system', 'BlinkMacSystemFont', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+    }
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    html, body {
+      background-color: #FAF7F2;
+      color: #1F1D1A;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      overscroll-behavior-y: none;
+      margin: 0;
+      padding: 0;
+    }
+    input, textarea, select {
+      font-size: 16px !important;
+    }
+    .pt-safe { padding-top: calc(1rem + var(--sat)); }
+    .pb-safe-nav { padding-bottom: calc(5.5rem + var(--sab)); }
+    .bottom-bar-safe { padding-bottom: calc(0.65rem + var(--sab)); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <header class="sticky top-0 z-30 bg-cream/90 backdrop-blur-md border-b border-black/5 pt-safe px-4 pb-3">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-terracotta text-cream flex items-center justify-center shadow-sm">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-5.65 4A5 5 0 0 0 4 16.58V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2.42A5 5 0 0 0 17.65 7 6 6 0 0 0 12 3Zm-6 14h12v2H6v-2Z"/></svg>
+        </div>
+        <div>
+          <h1 class="font-serif text-xl font-bold leading-tight text-ink">Mes Recettes</h1>
+          <p id="recipe-count-label" class="text-xs text-muted">0 recette enregistrée</p>
+        </div>
+      </div>
+
+      <button type="button" onclick="openImportModal('link')" class="bg-terracotta active:bg-terracottaDark text-white text-sm font-semibold px-3.5 py-2 rounded-full shadow-sm flex items-center gap-1.5 transition">
+        <span>+</span>
+        <span>Importer</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-2xl w-full mx-auto px-4 pt-4 pb-safe-nav">
+
+    <section id="view-recipes" class="space-y-4">
+      <div class="relative">
+        <svg class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+        <input id="search-input" type="search" placeholder="Rechercher un plat, un ingrédient..."
+          oninput="renderRecipes()"
+          class="w-full bg-white border border-black/10 rounded-2xl pl-10 pr-4 py-2.5 text-ink placeholder:text-muted/70 focus:outline-none focus:border-terracotta shadow-sm" />
+      </div>
+
+      <div id="category-pills" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+        <button type="button" data-cat="Toutes" onclick="setCategory('Toutes')" class="cat-pill px-3.5 py-1.5 rounded-full text-sm font-medium whitespace-nowrap bg-ink text-white">Toutes</button>
+        <button type="button" data-cat="Plat" onclick="setCategory('Plat')" class="cat-pill px-3.5 py-1.5 rounded-full text-sm font-medium whitespace-nowrap bg-sand text-ink">Plats</button>
+        <button type="button" data-cat="Entrée" onclick="setCategory('Entrée')" class="cat-pill px-3.5 py-1.5 rounded-full text-sm font-medium whitespace-nowrap bg-sand text-ink">Entrées</button>
+        <button type="button" data-cat="Dessert" onclick="setCategory('Dessert')" class="cat-pill px-3.5 py-1.5 rounded-full text-sm font-medium whitespace-nowrap bg-sand text-ink">Desserts</button>
+        <button type="button" data-cat="Rapide" onclick="setCategory('Rapide')" class="cat-pill px-3.5 py-1.5 rounded-full text-sm font-medium whitespace-nowrap bg-sand text-ink">⚡ Rapide (-25 min)</button>
+      </div>
+
+      <div id="recipes-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+
+      <div id="empty-state" class="hidden text-center py-12 px-4 bg-white rounded-3xl border border-black/5">
+        <div class="text-4xl mb-2">🍳</div>
+        <h3 class="font-serif text-lg font-bold text-ink">Aucune recette trouvée</h3>
+        <p class="text-sm text-muted mt-1 mb-4">Importez votre première recette depuis un lien web, un PDF ou en collant le texte.</p>
+        <button type="button" onclick="openImportModal('link')" class="bg-terracotta text-white text-sm font-semibold px-4 py-2.5 rounded-full">
+          Importer une recette
+        </button>
+      </div>
+    </section>
+
+    <section id="view-settings" class="hidden space-y-4">
+      <div class="bg-white rounded-3xl p-5 border border-black/5 shadow-sm space-y-3">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">📱</span>
+          <h2 class="font-serif text-lg font-bold">Installer sur l'écran d'accueil</h2>
+        </div>
+        <ol class="text-sm text-muted space-y-2 list-decimal list-inside leading-relaxed">
+          <li>Ouvrez cette page dans <strong class="text-ink">Safari</strong> sur votre iPhone.</li>
+          <li>Appuyez sur l'icône <strong class="text-ink">Partager</strong> (le carré avec une flèche vers le haut en bas de l'écran).</li>
+          <li>Faites défiler et choisissez <strong class="text-ink">« Sur l'écran d'accueil »</strong> puis <strong class="text-ink">Ajouter</strong>.</li>
+        </ol>
+      </div>
+
+      <div class="bg-white rounded-3xl p-5 border border-black/5 shadow-sm space-y-3">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">💾</span>
+          <h2 class="font-serif text-lg font-bold">Sauvegarde de vos recettes</h2>
+        </div>
+        <p class="text-sm text-muted">Vos recettes sont sauvegardées automatiquement sur cet appareil. Exportez un fichier de sauvegarde pour les transférer ou les garder en sécurité dans iCloud / Fichiers.</p>
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+          <button type="button" onclick="exportBackup()" class="flex-1 bg-ink text-white font-semibold text-sm py-3 px-4 rounded-2xl active:opacity-90">
+            Exporter mes recettes (.json)
+          </button>
+          <label class="flex-1 bg-sand text-ink font-semibold text-sm py-3 px-4 rounded-2xl text-center cursor-pointer active:opacity-80">
+            Restaurer une sauvegarde
+            <input type="file" accept=".json,application/json" onchange="importBackup(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-black/10 bottom-bar-safe px-6 pt-2">
+    <div class="max-w-md mx-auto flex items-center justify-around">
+      <button type="button" onclick="switchTab('recipes')" id="tab-recipes" class="flex flex-col items-center gap-0.5 text-terracotta font-semibold">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+        <span class="text-[11px]">Recettes</span>
+      </button>
+
+      <button type="button" onclick="openImportModal('link')" class="flex flex-col items-center -mt-5">
+        <div class="w-12 h-12 rounded-full bg-terracotta text-white shadow-md flex items-center justify-center text-2xl font-bold active:scale-95 transition">
+          +
+        </div>
+        <span class="text-[11px] font-medium text-muted mt-1">Importer</span>
+      </button>
+
+      <button type="button" onclick="switchTab('settings')" id="tab-settings" class="flex flex-col items-center gap-0.5 text-muted">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
+        <span class="text-[11px]">iPhone & Backup</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODALE DÉTAIL D'UNE RECETTE -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-cream overflow-y-auto pb-safe-nav">
+    <div class="sticky top-0 z-10 bg-cream/95 backdrop-blur-md border-b border-black/5 pt-safe px-4 pb-3 flex items-center justify-between">
+      <button type="button" onclick="closeDetailModal()" class="flex items-center gap-1 text-terracotta font-semibold text-sm py-1">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+        Retour
+      </button>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="editCurrentRecipe()" class="text-sm font-medium bg-sand px-3 py-1.5 rounded-full text-ink">Modifier</button>
+        <button type="button" onclick="deleteCurrentRecipe()" class="text-sm font-medium bg-red-50 text-red-600 px-3 py-1.5 rounded-full">Supprimer</button>
+      </div>
+    </div>
+
+    <div class="max-w-2xl mx-auto px-4 pt-4 space-y-5">
+      <img id="detail-img" src="" alt="" class="w-full h-52 object-cover rounded-3xl bg-sand hidden" />
+
+      <div>
+        <div class="flex items-center gap-2 text-xs font-semibold text-terracotta uppercase tracking-wider">
+          <span id="detail-category">Plat</span>
+          <span>•</span>
+          <span id="detail-time">25 min</span>
+        </div>
+        <h2 id="detail-title" class="font-serif text-2xl font-bold text-ink mt-1">Titre de la recette</h2>
+        <a id="detail-source-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden inline-flex items-center gap-1 text-xs text-terracotta underline mt-1.5">
+          Voir la source d'origine ↗
+        </a>
+      </div>
+
+      <div class="bg-white border border-black/5 rounded-2xl p-3.5 flex items-center justify-between">
+        <div>
+          <div class="text-sm font-semibold text-ink">Mode Cuisine</div>
+          <div class="text-xs text-muted">Garde l'écran de l'iPhone allumé</div>
+        </div>
+        <button type="button" id="wakelock-btn" onclick="toggleWakeLock()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-sand text-ink transition">
+          Désactivé
+        </button>
+      </div>
+
+      <div class="bg-white border border-black/5 rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-serif text-lg font-bold">Ingrédients</h3>
+          <div class="flex items-center gap-2 bg-sand rounded-full px-2 py-1">
+            <button type="button" onclick="changeServings(-1)" class="w-7 h-7 rounded-full bg-white font-bold text-ink flex items-center justify-center shadow-sm">-</button>
+            <span id="detail-servings" class="text-sm font-semibold px-1.5">4 pers.</span>
+            <button type="button" onclick="changeServings(1)" class="w-7 h-7 rounded-full bg-white font-bold text-ink flex items-center justify-center shadow-sm">+</button>
+          </div>
+        </div>
+        <ul id="detail-ingredients" class="divide-y divide-black/5 text-sm"></ul>
+      </div>
+
+      <div class="bg-white border border-black/5 rounded-3xl p-4 space-y-3">
+        <h3 class="font-serif text-lg font-bold">Préparation</h3>
+        <ol id="detail-steps" class="space-y-3 text-sm leading-relaxed"></ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE IMPORT / CRÉATION -->
+  <div id="import-modal" class="hidden fixed inset-0 z-50 bg-cream overflow-y-auto pb-safe-nav">
+    <div class="sticky top-0 z-10 bg-cream/95 backdrop-blur-md border-b border-black/5 pt-safe px-4 pb-3 flex items-center justify-between">
+      <button type="button" onclick="closeImportModal()" class="text-muted font-medium text-sm py-1">Annuler</button>
+      <h2 id="modal-heading" class="font-serif text-base font-bold">Importer une recette</h2>
+      <button type="button" onclick="saveFormRecipe()" class="text-terracotta font-bold text-sm py-1">Enregistrer</button>
+    </div>
+
+    <div class="max-w-2xl mx-auto px-4 pt-4 space-y-4">
+      <!-- 4 onglets d'import -->
+      <div id="import-mode-tabs" class="grid grid-cols-4 gap-1.5 bg-sand p-1 rounded-2xl">
+        <button type="button" id="mode-btn-link" onclick="setImportMode('link')" class="py-2 rounded-xl text-xs font-semibold bg-white text-ink shadow-sm">🔗 Lien URL</button>
+        <button type="button" id="mode-btn-pdf" onclick="setImportMode('pdf')" class="py-2 rounded-xl text-xs font-semibold text-muted">📄 PDF</button>
+        <button type="button" id="mode-btn-paste" onclick="setImportMode('paste')" class="py-2 rounded-xl text-xs font-semibold text-muted">📋 Texte</button>
+        <button type="button" id="mode-btn-manual" onclick="setImportMode('manual')" class="py-2 rounded-xl text-xs font-semibold text-muted">✍️ Manuel</button>
+      </div>
+
+      <!-- PANNEAU 1 : IMPORT PAR LIEN URL -->
+      <div id="panel-link" class="bg-white rounded-3xl p-4 border border-black/5 space-y-3">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">🌐</span>
+          <h3 class="font-serif text-base font-bold">Importer depuis un lien web</h3>
+        </div>
+        <p class="text-xs text-muted">Collez l'adresse d'une recette (Marmiton, 750g, blog cuisine, etc.). L'application extrait automatiquement la photo, les ingrédients et les étapes.</p>
+        <input id="url-import-input" type="url" placeholder="https://www.marmiton.org/recettes/..."
+          class="w-full bg-cream border border-black/10 rounded-2xl px-3.5 py-3 text-sm focus:outline-none focus:border-terracotta" />
+        <button type="button" id="btn-fetch-url" onclick="importFromUrl()" class="w-full bg-terracotta text-white font-semibold text-sm py-3 rounded-2xl active:opacity-90 flex items-center justify-center gap-2">
+          <span>Importer depuis ce lien</span>
+        </button>
+        <p id="url-status-msg" class="hidden text-xs text-center font-medium"></p>
+      </div>
+
+      <!-- PANNEAU 2 : IMPORT DEPUIS UN PDF -->
+      <div id="panel-pdf" class="hidden bg-white rounded-3xl p-4 border border-black/5 space-y-3">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">📄</span>
+          <h3 class="font-serif text-base font-bold">Importer depuis un fichier PDF</h3>
+        </div>
+        <p class="text-xs text-muted">Sélectionnez un fichier <strong>.pdf</strong> enregistré dans l'app <em>Fichiers</em> ou <em>iCloud Drive</em> de votre iPhone. Le texte est extrait automatiquement.</p>
+
+        <label class="block border-2 border-dashed border-terracotta/40 bg-cream/70 rounded-2xl p-6 text-center cursor-pointer active:bg-sand/50 transition">
+          <div class="text-3xl mb-1.5">📥</div>
+          <div class="text-sm font-semibold text-ink">Choisir un fichier PDF sur l'iPhone</div>
+          <div class="text-xs text-muted mt-1">Appuyez ici pour ouvrir vos fichiers</div>
+          <input type="file" accept="application/pdf,.pdf" onchange="handlePdfUpload(event)" class="hidden" />
+        </label>
+        <p id="pdf-status-msg" class="hidden text-xs text-center font-medium"></p>
+      </div>
+
+      <!-- PANNEAU 3 : IMPORT PAR TEXTE COLLÉ -->
+      <div id="panel-paste" class="hidden bg-white rounded-3xl p-4 border border-black/5 space-y-3">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">📋</span>
+          <h3 class="font-serif text-base font-bold">Coller le texte d'une recette</h3>
+        </div>
+        <p class="text-xs text-muted">Copiez le texte d'une recette depuis un PDF, Safari, Instagram ou Notes et collez-le ci-dessous.</p>
+        <textarea id="raw-paste-input" rows="7" placeholder="Exemple :&#10;Pâtes au citron et parmesan&#10;Temps : 20 min - 2 personnes&#10;&#10;Ingrédients :&#10;- 250g de spaghettis&#10;- 1 citron bio&#10;- 60g de parmesan&#10;&#10;Préparation :&#10;1. Cuire les pâtes al dente...&#10;2. Mélanger le zeste et le jus..."
+          class="w-full bg-cream border border-black/10 rounded-2xl p-3 text-sm focus:outline-none focus:border-terracotta"></textarea>
+        <button type="button" onclick="parsePastedRecipe()" class="w-full bg-ink text-white font-semibold text-sm py-3 rounded-2xl active:opacity-90">
+          Analyser et remplir la fiche →
+        </button>
+      </div>
+
+      <!-- FORMULAIRE COMPLET (PRÉ-REMPLI OU SAISIE MANUELLE) -->
+      <div id="panel-manual" class="space-y-3.5">
+        <input type="hidden" id="edit-recipe-id" value="" />
+        <input type="hidden" id="form-source-url" value="" />
+
+        <div class="bg-white rounded-3xl p-4 border border-black/5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-terracotta">Fiche de la recette</span>
+            <span class="text-[11px] text-muted">Vérifiez puis appuyez sur Enregistrer</span>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-muted mb-1">Titre de la recette *</label>
+            <input id="form-title" type="text" placeholder="Ex: Tarte rustique aux pommes" class="w-full bg-cream border border-black/10 rounded-xl px-3 py-2.5" />
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs font-semibold text-muted mb-1">Catégorie</label>
+              <select id="form-category" class="w-full bg-cream border border-black/10 rounded-xl px-2.5 py-2.5">
+                <option value="Plat">Plat</option>
+                <option value="Entrée">Entrée</option>
+                <option value="Dessert">Dessert</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-muted mb-1">Temps (min)</label>
+              <input id="form-time" type="number" value="25" class="w-full bg-cream border border-black/10 rounded-xl px-3 py-2.5" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-muted mb-1">Portions</label>
+              <input id="form-servings" type="number" value="4" class="w-full bg-cream border border-black/10 rounded-xl px-3 py-2.5" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-muted mb-1">Photo (depuis l'iPhone ou lien URL)</label>
+            <div class="flex gap-2">
+              <input id="form-image" type="text" placeholder="https://..." class="flex-1 bg-cream border border-black/10 rounded-xl px-3 py-2 text-sm" />
+              <label class="bg-sand text-ink text-xs font-semibold px-3 py-2.5 rounded-xl cursor-pointer whitespace-nowrap flex items-center">
+                📷 Photo
+                <input type="file" accept="image/*" onchange="handlePhotoUpload(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-4 border border-black/5 space-y-2">
+          <label class="block text-xs font-semibold text-muted">Ingrédients (un par ligne, ex: "200 g farine")</label>
+          <textarea id="form-ingredients" rows="5" placeholder="250 g spaghettis&#10;2 oeufs&#10;80 g parmesan&#10;Poivre noir" class="w-full bg-cream border border-black/10 rounded-xl p-3 text-sm"></textarea>
+        </div>
+
+        <div class="bg-white rounded-3xl p-4 border border-black/5 space-y-2">
+          <label class="block text-xs font-semibold text-muted">Étapes de préparation (une par ligne)</label>
+          <textarea id="form-steps" rows="5" placeholder="Faire bouillir un grand volume d'eau salée.&#10;Cuire les pâtes selon le temps indiqué.&#10;Mélanger hors du feu avec le parmesan." class="w-full bg-cream border border-black/10 rounded-xl p-3 text-sm"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'mes_recettes_ios_v1';
+
+    const DEFAULT_RECIPES = [
+      {
+        id: 'rec-1',
+        title: 'Spaghettis citron, ail & parmesan',
+        category: 'Plat',
+        time: 18,
+        servings: 2,
+        image: 'https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=800&q=80',
+        sourceUrl: '',
+        ingredients: [
+          { qty: 220, unit: 'g', name: 'spaghettis' },
+          { qty: 1, unit: '', name: 'citron jaune bio (zeste + jus)' },
+          { qty: 2, unit: 'gousses', name: 'ail finement haché' },
+          { qty: 60, unit: 'g', name: 'parmesan râpé' },
+          { qty: 3, unit: 'c. à soupe', name: 'huile d’olive vierge' }
+        ],
+        steps: [
+          'Faites cuire les spaghettis dans un grand volume d’eau bouillante salée jusqu’à ce qu’ils soient al dente.',
+          'Pendant ce temps, faites revenir doucement l’ail dans l’huile d’olive pendant 1 minute sans le colorer.',
+          'Égouttez les pâtes en gardant une louche d’eau de cuisson, puis versez-les dans la poêle avec le zeste, le jus de citron, le parmesan et un peu d’eau de cuisson pour créer une sauce crémeuse.'
+        ]
+      },
+      {
+        id: 'rec-2',
+        title: 'Shakshuka express aux œufs & feta',
+        category: 'Plat',
+        time: 22,
+        servings: 3,
+        image: 'https://images.unsplash.com/photo-1590412200988-a436970781fa?auto=format&fit=crop&w=800&q=80',
+        sourceUrl: '',
+        ingredients: [
+          { qty: 400, unit: 'g', name: 'tomates concassées' },
+          { qty: 4, unit: '', name: 'œufs' },
+          { qty: 1, unit: '', name: 'poivron rouge émincé' },
+          { qty: 80, unit: 'g', name: 'feta émiettée' },
+          { qty: 1, unit: 'c. à café', name: 'cumin moulu' }
+        ],
+        steps: [
+          'Faites revenir le poivron émincé dans une poêle huilée pendant 6 minutes avec le cumin.',
+          'Ajoutez les tomates concassées, salez, poivrez et laissez mijoter 8 minutes à feu moyen.',
+          'Creusez 4 petits puits dans la sauce, cassez-y les œufs, couvrez 4 minutes jusqu’à ce que le blanc soit pris et parsemez de feta.'
+        ]
+      },
+      {
+        id: 'rec-3',
+        title: 'Fondant au chocolat cœur coulant',
+        category: 'Dessert',
+        time: 20,
+        servings: 4,
+        image: 'https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=800&q=80',
+        sourceUrl: '',
+        ingredients: [
+          { qty: 150, unit: 'g', name: 'chocolat noir 70%' },
+          { qty: 100, unit: 'g', name: 'beurre doux' },
+          { qty: 3, unit: '', name: 'œufs' },
+          { qty: 70, unit: 'g', name: 'sucre en poudre' },
+          { qty: 40, unit: 'g', name: 'farine' }
+        ],
+        steps: [
+          'Préchauffez le four à 200°C. Faites fondre le chocolat et le beurre ensemble.',
+          'Fouettez les œufs avec le sucre, incorporez le chocolat fondu puis la farine.',
+          'Répartissez dans 4 ramequins beurrés et enfournez 9 à 10 minutes.'
+        ]
+      }
+    ];
+
+    let recipes = [];
+    let currentCategory = 'Toutes';
+    let activeRecipeId = null;
+    let currentServings = 4;
+    let wakeLock = null;
+
+    function init() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          recipes = JSON.parse(saved);
+        } catch (e) {
+          recipes = [...DEFAULT_RECIPES];
+        }
+      } else {
+        recipes = [...DEFAULT_RECIPES];
+        saveToStorage();
+      }
+      renderRecipes();
+    }
+
+    function saveToStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(recipes));
+      updateCountLabel();
+    }
+
+    function updateCountLabel() {
+      const n = recipes.length;
+      document.getElementById('recipe-count-label').textContent = `${n} recette${n > 1 ? 's' : ''} enregistrée${n > 1 ? 's' : ''}`;
+    }
+
+    function setCategory(cat) {
+      currentCategory = cat;
+      document.querySelectorAll('.cat-pill').forEach(btn => {
+        const active = btn.dataset.cat === cat;
+        btn.className = `cat-pill px-3.5 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition ${active ? 'bg-ink text-white' : 'bg-sand text-ink'}`;
+      });
+      renderRecipes();
+    }
+
+    function renderRecipes() {
+      updateCountLabel();
+      const query = document.getElementById('search-input').value.trim().toLowerCase();
+      const grid = document.getElementById('recipes-grid');
+      const empty = document.getElementById('empty-state');
+
+      const filtered = recipes.filter(r => {
+        const matchCat = currentCategory === 'Toutes'
+          || (currentCategory === 'Rapide' && Number(r.time) <= 25)
+          || r.category === currentCategory;
+        const inTitle = r.title.toLowerCase().includes(query);
+        const inIng = r.ingredients.some(i => i.name.toLowerCase().includes(query));
+        return matchCat && (!query || inTitle || inIng);
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = filtered.map(r => `
+        <article onclick="openDetailModal('${r.id}')" class="bg-white rounded-3xl overflow-hidden border border-black/5 shadow-sm active:scale-[0.99] transition cursor-pointer flex flex-col">
+          ${r.image
+            ? `<img src="${r.image}" alt="${escapeHtml(r.title)}" class="w-full h-36 object-cover bg-sand" loading="lazy" />`
+            : `<div class="w-full h-24 bg-sand flex items-center justify-center text-3xl">🍽️</div>`
+          }
+          <div class="p-4 flex-1 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center gap-2 text-[11px] font-semibold text-terracotta uppercase tracking-wide">
+                <span>${escapeHtml(r.category)}</span>
+                <span>•</span>
+                <span>${r.time} min</span>
+              </div>
+              <h3 class="font-serif text-base font-bold text-ink mt-1 leading-snug">${escapeHtml(r.title)}</h3>
+            </div>
+            <p class="text-xs text-muted mt-2">${r.ingredients.length} ingrédients • ${r.servings} pers.</p>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function openDetailModal(id) {
+      const r = recipes.find(item => item.id === id);
+      if (!r) return;
+      activeRecipeId = id;
+      currentServings = Number(r.servings) || 4;
+
+      const img = document.getElementById('detail-img');
+      if (r.image) {
+        img.src = r.image;
+        img.classList.remove('hidden');
+      } else {
+        img.classList.add('hidden');
+      }
+
+      document.getElementById('detail-category').textContent = r.category;
+      document.getElementById('detail-time').textContent = `${r.time} min`;
+      document.getElementById('detail-title').textContent = r.title;
+
+      const srcLink = document.getElementById('detail-source-link');
+      if (r.sourceUrl) {
+        srcLink.href = r.sourceUrl;
+        srcLink.classList.remove('hidden');
+      } else {
+        srcLink.classList.add('hidden');
+      }
+
+      renderDetailIngredients();
+
+      document.getElementById('detail-steps').innerHTML = r.steps.map((step, idx) => `
+        <li class="flex gap-3">
+          <span class="w-6 h-6 rounded-full bg-terracotta/15 text-terracotta font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+          <span class="text-ink">${escapeHtml(step)}</span>
+        </li>
+      `).join('');
+
+      document.getElementById('detail-modal').classList.remove('hidden');
+    }
+
+    function renderDetailIngredients() {
+      const r = recipes.find(item => item.id === activeRecipeId);
+      if (!r) return;
+      const ratio = currentServings / (Number(r.servings) || 4);
+      document.getElementById('detail-servings').textContent = `${currentServings} pers.`;
+
+      document.getElementById('detail-ingredients').innerHTML = r.ingredients.map(ing => {
+        let qtyText = '';
+        if (ing.qty !== null && ing.qty !== '' && !isNaN(ing.qty)) {
+          const scaled = Math.round(ing.qty * ratio * 10) / 10;
+          qtyText = `<strong class="text-ink">${scaled} ${escapeHtml(ing.unit || '')}</strong> `;
+        }
+        return `
+          <li class="py-2.5 flex items-center gap-3">
+            <input type="checkbox" class="w-4 h-4 accent-terracotta rounded" />
+            <span>${qtyText}${escapeHtml(ing.name)}</span>
+          </li>
+        `;
+      }).join('');
+    }
+
+    function changeServings(delta) {
+      currentServings = Math.max(1, currentServings + delta);
+      renderDetailIngredients();
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detail-modal').classList.add('hidden');
+      releaseWakeLock();
+    }
+
+    function deleteCurrentRecipe() {
+      if (!activeRecipeId) return;
+      if (!confirm('Supprimer cette recette ?')) return;
+      recipes = recipes.filter(r => r.id !== activeRecipeId);
+      saveToStorage();
+      closeDetailModal();
+      renderRecipes();
+    }
+
+    function editCurrentRecipe() {
+      const r = recipes.find(item => item.id === activeRecipeId);
+      if (!r) return;
+      closeDetailModal();
+      openImportModal('manual');
+      document.getElementById('modal-heading').textContent = 'Modifier la recette';
+      document.getElementById('edit-recipe-id').value = r.id;
+      document.getElementById('form-source-url').value = r.sourceUrl || '';
+      document.getElementById('form-title').value = r.title;
+      document.getElementById('form-category').value = r.category;
+      document.getElementById('form-time').value = r.time;
+      document.getElementById('form-servings').value = r.servings;
+      document.getElementById('form-image').value = r.image || '';
+      document.getElementById('form-ingredients').value = r.ingredients.map(i =>
+        [i.qty, i.unit, i.name].filter(Boolean).join(' ')
+      ).join('
+');
+      document.getElementById('form-steps').value = r.steps.join('
+');
+    }
+
+    function openImportModal(mode = 'link') {
+      document.getElementById('modal-heading').textContent = 'Importer une recette';
+      document.getElementById('edit-recipe-id').value = '';
+      document.getElementById('form-source-url').value = '';
+      document.getElementById('url-import-input').value = '';
+      document.getElementById('raw-paste-input').value = '';
+      document.getElementById('form-title').value = '';
+      document.getElementById('form-category').value = 'Plat';
+      document.getElementById('form-time').value = '25';
+      document.getElementById('form-servings').value = '4';
+      document.getElementById('form-image').value = '';
+      document.getElementById('form-ingredients').value = '';
+      document.getElementById('form-steps').value = '';
+      hideStatus('url-status-msg');
+      hideStatus('pdf-status-msg');
+      setImportMode(mode);
+      document.getElementById('import-modal').classList.remove('hidden');
+    }
+
+    function closeImportModal() {
+      document.getElementById('import-modal').classList.add('hidden');
+    }
+
+    function setImportMode(mode) {
+      const modes = ['link', 'pdf', 'paste', 'manual'];
+      modes.forEach(m => {
+        const btn = document.getElementById(`mode-btn-${m}`);
+        const panel = document.getElementById(`panel-${m}`);
+        if (btn) {
+          btn.className = m === mode
+            ? 'py-2 rounded-xl text-xs font-semibold bg-white text-ink shadow-sm'
+            : 'py-2 rounded-xl text-xs font-semibold text-muted';
+        }
+        if (panel && m !== 'manual') {
+          panel.classList.toggle('hidden', m !== mode);
+        }
+      });
+    }
+
+    function showStatus(id, text, isError = false) {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.className = `text-xs text-center font-medium ${isError ? 'text-red-600' : 'text-sage'}`;
+      el.classList.remove('hidden');
+    }
+
+    function hideStatus(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    // --- IMPORT DEPUIS UN LIEN URL ---
+    async function importFromUrl() {
+      const rawUrl = document.getElementById('url-import-input').value.trim();
+      if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
+        showStatus('url-status-msg', 'Veuillez coller un lien valide commençant par http:// ou https://', true);
+        return;
+      }
+
+      const btn = document.getElementById('btn-fetch-url');
+      btn.disabled = true;
+      btn.textContent = 'Extraction en cours...';
+      showStatus('url-status-msg', 'Lecture de la page de recette...');
+
+      try {
+        // Utilisation d'un proxy CORS public pour lire le HTML de la recette
+        const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(rawUrl)}`;
+        const response = await fetch(proxyUrl);
+        if (!response.ok) throw new Error('Erreur réseau');
+        const data = await response.json();
+        const html = data.contents;
+        if (!html) throw new Error('Contenu vide');
+
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        let extracted = extractJsonLdRecipe(doc);
+
+        if (extracted) {
+          document.getElementById('form-source-url').value = rawUrl;
+          document.getElementById('form-title').value = extracted.title || '';
+          if (extracted.time) document.getElementById('form-time').value = extracted.time;
+          if (extracted.servings) document.getElementById('form-servings').value = extracted.servings;
+          if (extracted.image) document.getElementById('form-image').value = extracted.image;
+          if (extracted.category) document.getElementById('form-category').value = extracted.category;
+          document.getElementById('form-ingredients').value = extracted.ingredients.join('
+');
+          document.getElementById('form-steps').value = extracted.steps.join('
+');
+
+          showStatus('url-status-msg', 'Recette extraite avec succès ! Vérifiez ci-dessous puis enregistrez.');
+          setImportMode('manual');
+        } else {
+          // Fallback : récupération du titre et du texte principal
+          const pageTitle = (doc.querySelector('meta[property="og:title"]')?.content || doc.title || '').split('|')[0].split('-')[0].trim();
+          const ogImage = doc.querySelector('meta[property="og:image"]')?.content || '';
+          document.getElementById('form-source-url').value = rawUrl;
+          if (pageTitle) document.getElementById('form-title').value = pageTitle;
+          if (ogImage) document.getElementById('form-image').value = ogImage;
+
+          showStatus('url-status-msg', 'Titre et photo récupérés. Ce site protège son texte : collez les ingrédients ou complétez ci-dessous.', true);
+          setImportMode('manual');
+        }
+      } catch (err) {
+        // Fallback élégant depuis l'URL elle-même
+        const slug = rawUrl.split('/').filter(Boolean).pop() || '';
+        const guessTitle = slug.replace(/[-_]/g, ' ').replace(/\.\w+$/, '').replace(/\w/g, c => c.toUpperCase());
+        document.getElementById('form-source-url').value = rawUrl;
+        if (guessTitle && guessTitle.length > 3) {
+          document.getElementById('form-title').value = guessTitle;
+        }
+        showStatus('url-status-msg', 'Ce site bloque l’accès automatique (ex: Instagram/TikTok). Copiez le texte de la recette et utilisez l’onglet « Texte ».', true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Importer depuis ce lien';
+      }
+    }
+
+    function extractJsonLdRecipe(doc) {
+      const scripts = doc.querySelectorAll('script[type="application/ld+json"]');
+      for (const s of scripts) {
+        try {
+          const json = JSON.parse(s.textContent);
+          const recipeNode = findRecipeNode(json);
+          if (recipeNode) {
+            const title = decodeEntities(recipeNode.name || '');
+            const ingredients = Array.isArray(recipeNode.recipeIngredient)
+              ? recipeNode.recipeIngredient.map(i => decodeEntities(String(i).trim()))
+              : [];
+            const steps = parseJsonLdInstructions(recipeNode.recipeInstructions);
+            const totalTime = parseIsoDuration(recipeNode.totalTime || recipeNode.cookTime || recipeNode.prepTime);
+            const servings = parseYield(recipeNode.recipeYield);
+            let image = '';
+            if (typeof recipeNode.image === 'string') image = recipeNode.image;
+            else if (Array.isArray(recipeNode.image)) image = typeof recipeNode.image[0] === 'string' ? recipeNode.image[0] : (recipeNode.image[0]?.url || '');
+            else if (recipeNode.image?.url) image = recipeNode.image.url;
+
+            const catRaw = String(recipeNode.recipeCategory || '').toLowerCase();
+            let category = 'Plat';
+            if (catRaw.includes('dessert') || catRaw.includes('gâteau') || catRaw.includes('pâtisserie')) category = 'Dessert';
+            else if (catRaw.includes('entrée') || catRaw.includes('apéritif')) category = 'Entrée';
+
+            if (title || ingredients.length) {
+              return { title, ingredients, steps, time: totalTime, servings, image, category };
+            }
+          }
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    function findRecipeNode(obj) {
+      if (!obj || typeof obj !== 'object') return null;
+      const type = obj['@type'];
+      if (type === 'Recipe' || (Array.isArray(type) && type.includes('Recipe'))) return obj;
+      if (Array.isArray(obj)) {
+        for (const item of obj) {
+          const found = findRecipeNode(item);
+          if (found) return found;
+        }
+      }
+      if (Array.isArray(obj['@graph'])) {
+        for (const item of obj['@graph']) {
+          const found = findRecipeNode(item);
+          if (found) return found;
+        }
+      }
+      return null;
+    }
+
+    function parseJsonLdInstructions(inst) {
+      if (!inst) return [];
+      if (typeof inst === 'string') return inst.split(/?
+/).map(s => decodeEntities(s.trim())).filter(Boolean);
+      if (Array.isArray(inst)) {
+        const res = [];
+        inst.forEach(step => {
+          if (typeof step === 'string') res.push(decodeEntities(step.trim()));
+          else if (step?.text) res.push(decodeEntities(String(step.text).trim()));
+          else if (Array.isArray(step?.itemListElement)) {
+            step.itemListElement.forEach(sub => {
+              if (sub?.text) res.push(decodeEntities(String(sub.text).trim()));
+            });
+          }
+        });
+        return res.filter(Boolean);
+      }
+      return [];
+    }
+
+    function parseIsoDuration(iso) {
+      if (!iso || typeof iso !== 'string') return null;
+      const h = iso.match(/(\d+)H/i);
+      const m = iso.match(/(\d+)M/i);
+      const total = (h ? parseInt(h[1], 10) * 60 : 0) + (m ? parseInt(m[1], 10) : 0);
+      return total > 0 ? total : null;
+    }
+
+    function parseYield(y) {
+      if (!y) return null;
+      const str = Array.isArray(y) ? String(y[0]) : String(y);
+      const m = str.match(/(\d+)/);
+      return m ? parseInt(m[1], 10) : null;
+    }
+
+    function decodeEntities(str) {
+      const txt = document.createElement('textarea');
+      txt.innerHTML = str;
+      return txt.value;
+    }
+
+    // --- IMPORT DEPUIS UN FICHIER PDF ---
+    async function handlePdfUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      if (!window.pdfjsLib) {
+        showStatus('pdf-status-msg', 'Lecteur PDF indisponible hors connexion. Copiez le texte du PDF et collez-le dans l’onglet « Texte ».', true);
+        return;
+      }
+
+      showStatus('pdf-status-msg', `Lecture du PDF « ${file.name} »...`);
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        let fullText = '';
+
+        for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+          const page = await pdf.getPage(pageNum);
+          const content = await page.getTextContent();
+          let lastY = null;
+          let pageLines = [];
+          let currentLine = '';
+
+          for (const item of content.items) {
+            const y = item.transform ? item.transform[5] : null;
+            if (lastY !== null && y !== null && Math.abs(y - lastY) > 6) {
+              if (currentLine.trim()) pageLines.push(currentLine.trim());
+              currentLine = item.str;
+            } else {
+              currentLine += (currentLine && !currentLine.endsWith(' ') ? ' ' : '') + item.str;
+            }
+            lastY = y;
+          }
+          if (currentLine.trim()) pageLines.push(currentLine.trim());
+          fullText += pageLines.join('
+') + '
+';
+        }
+
+        const cleaned = fullText.trim();
+        if (!cleaned) {
+          showStatus('pdf-status-msg', 'Ce PDF semble être une image scannée sans texte sélectionnable.', true);
+          return;
+        }
+
+        fillFormFromRawText(cleaned);
+        showStatus('pdf-status-msg', 'PDF extrait avec succès ! Vérifiez la fiche ci-dessous puis enregistrez.');
+        setImportMode('manual');
+      } catch (err) {
+        showStatus('pdf-status-msg', 'Impossible de lire ce fichier PDF.', true);
+      }
+    }
+
+    // --- ANALYSE INTELLIGENTE DU TEXTE (COLLÉ OU ISSU D'UN PDF) ---
+    function parsePastedRecipe() {
+      const raw = document.getElementById('raw-paste-input').value.trim();
+      if (!raw) return alert('Collez d’abord le texte d’une recette.');
+      fillFormFromRawText(raw);
+      setImportMode('manual');
+    }
+
+    function fillFormFromRawText(raw) {
+      const lines = raw.split(/?
+/).map(l => l.trim()).filter(Boolean);
+      const title = (lines[0] || 'Nouvelle recette').replace(/^#+\s*/, '');
+
+      const timeMatch = raw.match(/(\d+)\s*(?:min|minutes)/i);
+      const servMatch = raw.match(/(\d+)\s*(?:pers|personnes|portions|parts)/i);
+
+      let section = 'intro';
+      const ingLines = [];
+      const stepLines = [];
+
+      for (let i = 1; i < lines.length; i++) {
+        const line = lines[i];
+        if (/^ingr[ée]dients?\s*:?$/i.test(line)) { section = 'ing'; continue; }
+        if (/^(?:pr[ée]paration|[ée]tapes?|recette|instructions?|r[ée]alisation)\s*:?$/i.test(line)) { section = 'steps'; continue; }
+
+        if (section === 'ing') {
+          ingLines.push(line.replace(/^[-•*]\s*/, ''));
+        } else if (section === 'steps') {
+          stepLines.push(line.replace(/^\d+[.)]\s*/, ''));
+        } else {
+          if (/^[-•*]/.test(line) || /^\d+(?:[.,]\d+)?\s*(?:g|kg|ml|cl|l|c\.|gousses?|tranches?|oeufs?|œufs?)/i.test(line)) {
+            ingLines.push(line.replace(/^[-•*]\s*/, ''));
+          } else if (/^\d+[.)]/.test(line) || line.length > 45) {
+            stepLines.push(line.replace(/^\d+[.)]\s*/, ''));
+          }
+        }
+      }
+
+      document.getElementById('form-title').value = title;
+      if (timeMatch) document.getElementById('form-time').value = timeMatch[1];
+      if (servMatch) document.getElementById('form-servings').value = servMatch[1];
+      document.getElementById('form-ingredients').value = ingLines.join('
+');
+      document.getElementById('form-steps').value = stepLines.join('
+');
+    }
+
+    function parseIngredientLine(line) {
+      const clean = line.replace(/^[-•*]\s*/, '').trim();
+      const match = clean.match(/^(\d+(?:[.,]\d+)?)\s*(g|kg|ml|cl|l|c\.\s*à\s*soupe|c\.\s*à\s*café|cas|cac|gousses?|tranches?|pincées?)?\s+(.+)$/i);
+      if (match) {
+        return {
+          qty: parseFloat(match[1].replace(',', '.')),
+          unit: match[2] || '',
+          name: match[3].trim()
+        };
+      }
+      return { qty: '', unit: '', name: clean };
+    }
+
+    function saveFormRecipe() {
+      const title = document.getElementById('form-title').value.trim();
+      if (!title) return alert('Veuillez indiquer un titre de recette.');
+
+      const id = document.getElementById('edit-recipe-id').value || ('rec-' + Date.now());
+      const sourceUrl = document.getElementById('form-source-url').value.trim();
+      const category = document.getElementById('form-category').value;
+      const time = parseInt(document.getElementById('form-time').value, 10) || 20;
+      const servings = parseInt(document.getElementById('form-servings').value, 10) || 4;
+      const image = document.getElementById('form-image').value.trim();
+
+      const ingredients = document.getElementById('form-ingredients').value
+        .split(/?
+/).map(l => l.trim()).filter(Boolean).map(parseIngredientLine);
+
+      const steps = document.getElementById('form-steps').value
+        .split(/?
+/).map(l => l.replace(/^\d+[.)]\s*/, '').trim()).filter(Boolean);
+
+      const recipeObj = {
+        id,
+        title,
+        category,
+        time,
+        servings,
+        image,
+        sourceUrl,
+        ingredients: ingredients.length ? ingredients : [{ qty: '', unit: '', name: 'À compléter' }],
+        steps: steps.length ? steps : ['Préparer et déguster.']
+      };
+
+      const existingIdx = recipes.findIndex(r => r.id === id);
+      if (existingIdx >= 0) {
+        recipes[existingIdx] = recipeObj;
+      } else {
+        recipes.unshift(recipeObj);
+      }
+
+      saveToStorage();
+      closeImportModal();
+      renderRecipes();
+    }
+
+    function handlePhotoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxW = 700;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          document.getElementById('form-image').value = canvas.toDataURL('image/jpeg', 0.75);
+        };
+        img.src = evt.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function switchTab(tab) {
+      const isRecipes = tab === 'recipes';
+      document.getElementById('view-recipes').classList.toggle('hidden', !isRecipes);
+      document.getElementById('view-settings').classList.toggle('hidden', isRecipes);
+
+      document.getElementById('tab-recipes').className = `flex flex-col items-center gap-0.5 ${isRecipes ? 'text-terracotta font-semibold' : 'text-muted'}`;
+      document.getElementById('tab-settings').className = `flex flex-col items-center gap-0.5 ${!isRecipes ? 'text-terracotta font-semibold' : 'text-muted'}`;
+    }
+
+    async function toggleWakeLock() {
+      const btn = document.getElementById('wakelock-btn');
+      if (wakeLock) {
+        releaseWakeLock();
+        return;
+      }
+      try {
+        if ('wakeLock' in navigator) {
+          wakeLock = await navigator.wakeLock.request('screen');
+          btn.textContent = 'Activé';
+          btn.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold bg-sage text-white transition';
+        } else {
+          alert('Votre version d’iOS ne supporte pas le maintien automatique de l’écran.');
+        }
+      } catch (err) {
+        alert('Impossible d’activer le maintien de l’écran.');
+      }
+    }
+
+    function releaseWakeLock() {
+      if (wakeLock) {
+        wakeLock.release().catch(() => {});
+        wakeLock = null;
+      }
+      const btn = document.getElementById('wakelock-btn');
+      if (btn) {
+        btn.textContent = 'Désactivé';
+        btn.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold bg-sand text-ink transition';
+      }
+    }
+
+    function exportBackup() {
+      const dataStr = JSON.stringify(recipes, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `mes-recettes-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const imported = JSON.parse(evt.target.result);
+          if (!Array.isArray(imported)) throw new Error('Format invalide');
+          recipes = imported;
+          saveToStorage();
+          renderRecipes();
+          switchTab('recipes');
+          alert(`${recipes.length} recettes restaurées avec succès !`);
+        } catch (err) {
+          alert('Fichier de sauvegarde invalide.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    init();
+  </script>
+</body>
+</html>
