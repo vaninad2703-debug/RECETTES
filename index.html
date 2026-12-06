@@ -776,7 +776,8 @@
 
     function parseJsonLdInstructions(inst) {
       if (!inst) return [];
-      if (typeof inst === 'string') return inst.split(/?
+      if (typeof inst === 'string') return inst.split(/
+?
 /).map(s => decodeEntities(s.trim())).filter(Boolean);
       if (Array.isArray(inst)) {
         const res = [];
@@ -878,7 +879,8 @@
     }
 
     function fillFormFromRawText(raw) {
-      const lines = raw.split(/?
+      const lines = raw.split(/
+?
 /).map(l => l.trim()).filter(Boolean);
       const title = (lines[0] || 'Nouvelle recette').replace(/^#+\s*/, '');
 
@@ -941,11 +943,13 @@
       const image = document.getElementById('form-image').value.trim();
 
       const ingredients = document.getElementById('form-ingredients').value
-        .split(/?
+        .split(/
+?
 /).map(l => l.trim()).filter(Boolean).map(parseIngredientLine);
 
       const steps = document.getElementById('form-steps').value
-        .split(/?
+        .split(/
+?
 /).map(l => l.replace(/^\d+[.)]\s*/, '').trim()).filter(Boolean);
 
       const recipeObj = {
